@@ -35,7 +35,7 @@ class PrimitiveGaussian:
 class ContractedGaussian:
     def __init__(
             self, 
-            center: tuple[float, float, float], 
+            center: tuple[float, float, float] | np.ndarray, 
             angular: tuple[int, int, int], 
             exps: list[float],
             coeffs: list[float]

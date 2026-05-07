@@ -1,4 +1,5 @@
 from gaussian import ContractedGaussian
+from molecule import atom, ELEMENT_NUMBERS
 
 ANGULAR_MAP = {
     'S': [(0,0,0)],
@@ -7,12 +8,12 @@ ANGULAR_MAP = {
 }
 
 class BasisSet:
-    def __init__(self, basis_dict: dict[str, list[tuple[tuple[int, int, int], list]]]):
+    def __init__(self, basis_dict: dict[int, list[tuple[tuple[int, int, int], list]]]):
         self.basis_dict = basis_dict
 
     @staticmethod
     def from_gbs(file):
-        basis_dict: dict[str, list[tuple[tuple, list]]] = {}
+        basis_dict: dict[int, list[tuple[tuple, list]]] = {}
         with open(file, 'r') as f:
             lines = [line.strip() for line in f.readlines() if line.strip() and not line.startswith('!')]
             
@@ -25,8 +26,8 @@ class BasisSet:
                 
             parts = line.split()
             if len(parts) == 2 and parts[1] == '0':
-                elem_symbol = parts[0].upper()
-                basis_dict[elem_symbol] = []
+                elem = ELEMENT_NUMBERS[parts[0].upper()]
+                basis_dict[elem] = []
                 i += 1
                 
                 while i < len(lines) and lines[i] != '****':
@@ -42,33 +43,22 @@ class BasisSet:
                     
                     if shell_type in ANGULAR_MAP:
                         for angular in ANGULAR_MAP[shell_type]:
-                            basis_dict[elem_symbol].append((angular, [(p[0], p[1]) for p in prims]))
+                            basis_dict[elem].append((angular, [(p[0], p[1]) for p in prims]))
                             
                     elif shell_type == 'SP':
                         for angular in ANGULAR_MAP['S']:
-                            basis_dict[elem_symbol].append((angular, [(p[0], p[1]) for p in prims]))
+                            basis_dict[elem].append((angular, [(p[0], p[1]) for p in prims]))
                         for angular in ANGULAR_MAP['P']:
-                            basis_dict[elem_symbol].append((angular, [(p[0], p[2]) for p in prims]))
+                            basis_dict[elem].append((angular, [(p[0], p[2]) for p in prims]))
             else:
                 i += 1
         return BasisSet(basis_dict)
 
-    def __getitem__(self, key: str | tuple[str, tuple[float, float, float]]) -> list[ContractedGaussian]:
-        """
-        - `bs[elem_symbol]` returns the basis functions for `elem_symbol` centered at (0.0, 0.0, 0.0)
-        - `bs[elem_symbol, center]` returns the basis functions for `elem_symbol` centered at `center`
-        """
-        if isinstance(key, tuple) and len(key) == 2:
-            elem_symbol, center = key
-        elif isinstance(key, str):
-            elem_symbol = key
-            center = (0.0, 0.0, 0.0)
-        else:
-            raise TypeError("Key must be an atom symbol string or a tuple of (elem_symbol, center).")
-            
-        shells = self.basis_dict.get(elem_symbol.upper())
+    def __getitem__(self, key: atom) -> list[ContractedGaussian]:
+        elem, center = key
+        shells = self.basis_dict.get(elem)
         if shells is None:
-            raise KeyError(f"Basis set for element {elem_symbol} is not defined.")
+            raise KeyError(f"Basis set for element {elem} is not defined.")
             
         return [
             ContractedGaussian(
