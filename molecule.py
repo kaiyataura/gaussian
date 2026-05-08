@@ -15,11 +15,14 @@ ELEMENT_NUMBERS = {
 class Molecule:
     @overload
     def __init__(self, atoms: list[atom_input], charge: int = 0, multiplicity: int = 1): ...
-    
+
+    @overload
+    def __init__(self, atoms: list[atom], charge: int = 0, multiplicity: int = 1): ...
+
     @overload
     def __init__(self, atoms: str, charge: int = 0, multiplicity: int = 1): ...
 
-    def __init__(self, atoms: list[atom_input] | str, charge: int = 0, multiplicity: int = 1):
+    def __init__(self, atoms: list[atom_input] | list[atom] | str, charge: int = 0, multiplicity: int = 1):
         self.charge = charge
         self.multiplicity = multiplicity
         if isinstance(atoms, str): self.atoms = self._parse_xyz(atoms)
